@@ -1,0 +1,26 @@
+{% extends 'core/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="page-heading"><div><div class="eyebrow">OVERVIEW · {{ today|date:'l, M j, Y' }}</div><h1>Dashboard</h1><p>What needs attention today.</p></div><a class="btn primary" href="{% url 'pos' %}"><svg class="icon"><use href="#i-cart"/></svg> New sale</a></div>
+<div class="metrics">
+    <a class="metric teal" href="{% url 'inventory' %}"><div class="metric-top"><span class="metric-icon"><svg class="icon"><use href="#i-box"/></svg></span><span>Products</span></div><strong>{{ product_count }}</strong><small>Unique product barcodes</small></a>
+    <a class="metric red" href="{% url 'inventory' %}?filter=low"><div class="metric-top"><span class="metric-icon"><svg class="icon"><use href="#i-alert"/></svg></span><span>Low stock</span></div><strong>{{ low_count }}</strong><small>At or below reorder level</small></a>
+    <a class="metric amber" href="{% url 'inventory' %}?filter=expiry"><div class="metric-top"><span class="metric-icon"><svg class="icon"><use href="#i-clock"/></svg></span><span>Expiring batches</span></div><strong>{{ expiry_count }}</strong><small>Within 60 days</small></a>
+    <a class="metric blue" href="{% url 'sales_history' %}"><div class="metric-top"><span class="metric-icon"><svg class="icon"><use href="#i-receipt"/></svg></span><span>Today's sales</span></div><strong>${{ sales_total|floatformat:2 }}</strong><small>{{ sale_count }} completed transactions</small></a>
+</div>
+<div class="dashboard-grid">
+    <section class="panel"><div class="panel-head"><div><h2>Inventory attention</h2><p>Restock priorities and expiry warnings</p></div><a class="btn subtle sm" href="{% url 'inventory' %}?filter=low">View inventory <svg class="icon"><use href="#i-arrow"/></svg></a></div>
+        <div class="subheading"><span class="dot red-dot"></span> Low stock</div>
+        <div class="table-wrap"><table><thead><tr><th>Medicine</th><th class="num">Available</th><th class="num">Threshold</th></tr></thead><tbody>{% for product in low %}<tr><td><a class="record-link" href="{% url 'product_detail' product.pk %}">{{ product.name }}</a></td><td class="num"><span class="pill red">{{ product.available }}</span></td><td class="num">{{ product.low_stock_threshold }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">No low-stock products.</td></tr>{% endfor %}</tbody></table></div>
+        <div class="subheading"><span class="dot amber-dot"></span> Expiring soon <a href="{% url 'inventory' %}?filter=expiry">View all</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Medicine / lot</th><th>Expiry</th><th class="num">Units</th></tr></thead><tbody>{% for batch in expiry %}<tr><td><a class="record-link" href="{% url 'product_detail' batch.product_id %}">{{ batch.product.name }}</a><small class="block muted">{{ batch.number }}</small></td><td><span class="pill amber">{{ batch.expiry_date|date:'M j, Y' }}</span></td><td class="num">{{ batch.quantity }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">No batches expiring soon.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+    <section class="panel"><div class="panel-head"><div><h2>Sales activity</h2><p>Last seven days · revenue</p></div><a class="btn subtle sm" href="{% url 'sales_history' %}">History</a></div>
+        <div class="bar-chart" aria-label="Seven-day revenue chart">{% for item in chart %}<div class="bar-col"><span>${{ item.amount|floatformat:0 }}</span><div class="bar-track"><div class="bar-fill" style="height:{{ item.height }}%"></div></div><small>{{ item.day }}</small></div>{% endfor %}</div>
+        <div class="subheading">Recent transactions</div><div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Customer</th><th class="num">Total</th></tr></thead><tbody>{% for sale in recent_sales %}<tr><td><a class="record-link" href="{% url 'receipt' sale.pk %}">#{{ sale.pk }}</a><small class="block muted">{{ sale.created_at|date:'M j, g:i A' }}</small></td><td>{{ sale.patient.name|default:'Walk-in' }}</td><td class="num strong">${{ sale.total|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">No completed sales.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+    <section class="panel smart-preview"><div class="panel-head"><div><div class="eyebrow">DECISION SUPPORT</div><h2><svg class="icon"><use href="#i-trend"/></svg> Smart Stock</h2><p>{{ smart_count }} products with a recommended purchase quantity.</p></div><a class="btn primary sm" href="{% url 'smart_stock' %}">Review recommendations</a></div><div class="smart-mini">{% for row in smart_top %}<div><span>{{ row.product.name }}</span><strong>+{{ row.suggested }} units</strong><small>30-day demand: {{ row.forecast }}</small></div>{% empty %}<p>No additional purchases suggested.</p>{% endfor %}</div></section>
+    <section class="panel quick-panel"><div><h2>Prescription queue</h2><p><strong>{{ rx_count }}</strong> open, currently valid prescription records.</p></div><a class="btn secondary" href="{% url 'patients' %}?filter=open">Open patients <svg class="icon"><use href="#i-arrow"/></svg></a></section>
+</div>
+{% endblock %}
